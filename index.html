@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>美股 45 国 ETF 全历史底顶提醒面板（相关性加灰 · 颜色操作指引）</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #263248;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      /* 价格涨跌：红涨绿跌 */
+      --up: #ef4444;
+      --down: #22c55e;
+      /* 操作指引色系 */
+      --act-heavy: #10b981;
+      --act-heavy-bg: rgba(16, 185, 129, 0.20);
+      --act-buy: #22c55e;
+      --act-buy-bg: rgba(34, 197, 94, 0.13);
+      --act-watch: #f59e0b;
+      --act-watch-bg: rgba(245, 158, 11, 0.14);
+      --act-trend: #fb923c;
+      --act-trend-bg: rgba(251, 146, 60, 0.14);
+      --act-escape: #ef4444;
+      --act-escape-bg: rgba(239, 68, 68, 0.22);
+      --accent: #38bdf8;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 13px;
+    }
+    .container { max-width: 1460px; margin: 0 auto; padding: 16px 14px 64px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .space-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    h1 { font-size: 19px; margin: 0; font-weight: 700; }
+    h2 { font-size: 15px; margin: 0; font-weight: 600; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); background: #26354d; }
+    .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-warn { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      white-space: nowrap;
+    }
+    .badge-ok { border-color: rgba(34,197,94,0.45); color: #86efac; background: rgba(34,197,94,0.12); }
+    .badge-warn { border-color: rgba(245,158,11,0.45); color: #fcd34d; background: rgba(245,158,11,0.14); }
+    .badge-accent { border-color: rgba(56,189,248,0.5); color: #7dd3fc; background: rgba(56,189,248,0.14); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 13px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 3px; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 12px;
+      background: #0d1526;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-heavy  { background: var(--act-heavy-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.65); }
+    .pill-buy    { background: var(--act-buy-bg);   color: #86efac; border: 1px solid rgba(34,197,94,0.45); }
+    .pill-watch  { background: var(--act-watch-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+    .pill-neutral{ background: rgba(148,163,184,0.10); color: #94a3b8; border: 1px solid rgba(148,163,184,0.25); }
+    .pill-trend  { background: var(--act-trend-bg); color: #fdba74; border: 1px solid rgba(251,146,60,0.5); }
+    .pill-escape { background: var(--act-escape-bg); color: #f87171; border: 1px solid rgba(239,68,68,0.75); }
+    .pill-trap   { background: rgba(100,116,139,0.14); color: #94a3b8; border: 1px dashed rgba(239,68,68,0.45); text-decoration: line-through; }
+    .pill-res    { background: rgba(250,204,21,0.22); color: #fde047; border: 1px solid rgba(250,204,21,0.65); font-size: 10px; padding: 1px 5px; margin-left: 4px; }
+
+    .ctrl-input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: ui-monospace, monospace;
+    }
+    .ctrl-input:focus { outline: none; border-color: var(--accent); }
+    .filter-btn { background: var(--panel-2); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; font-size: 12px; }
+    .filter-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    .held-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 12px;
+    }
+    .held-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.22);
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      color: #e0f2fe;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .held-chip:hover { background: rgba(239, 68, 68, 0.3); border-color: #ef4444; }
+
+    .table-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      vertical-align: middle;
+    }
+    th:nth-child(1), td:nth-child(1),
+    th:nth-child(2), td:nth-child(2),
+    th:nth-child(3), td:nth-child(3),
+    th:nth-child(9), td:nth-child(9) { text-align: left; }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: #0d1526;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    th:hover { color: var(--accent); }
+
+    tbody tr {
+      cursor: pointer;
+      transition: opacity 0.18s ease, background 0.15s ease, filter 0.18s ease;
+    }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+
+    tr.st-heavy  { border-left: 4px solid var(--act-heavy);  background: rgba(16, 185, 129, 0.09); }
+    tr.st-buy    { border-left: 4px solid var(--act-buy);    background: rgba(34, 197, 94, 0.05); }
+    tr.st-watch  { border-left: 4px solid var(--act-watch);  background: rgba(245, 158, 11, 0.04); }
+    tr.st-neutral{ border-left: 4px solid transparent; }
+    tr.st-trend  { border-left: 4px solid var(--act-trend);  background: rgba(251, 146, 60, 0.06); }
+    tr.st-escape { border-left: 4px solid var(--act-escape); background: rgba(239, 68, 68, 0.12); }
+    tr.st-trap   { border-left: 4px solid #64748b;           background: rgba(100, 116, 139, 0.05); }
+
+    tr.row-selected {
+      background: rgba(56, 189, 248, 0.16) !important;
+      outline: 1px solid rgba(56, 189, 248, 0.65);
+      outline-offset: -1px;
+    }
+
+    /* 高相关性自动加灰 */
+    tr.row-dimmed {
+      opacity: 0.28;
+      filter: grayscale(0.92);
+      background: rgba(15, 23, 42, 0.35) !important;
+    }
+    tr.row-dimmed:hover {
+      opacity: 0.72;
+      filter: grayscale(0.35);
+    }
+
+    .pct-bar-bg {
+      width: 72px; height: 5px; background: #1e293b; border-radius: 99px;
+      overflow: hidden; margin-top: 3px; margin-left: auto;
+    }
+    .pct-bar-fill { height: 100%; border-radius: 99px; }
+
+    .note-line {
+      font-size: 11px;
+      color: #94a3b8;
+      max-width: 280px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+      display: none; justify-content: center; align-items: center; padding: 16px; z-index: 999;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 11px; color: var(--muted); }
+    .field input, .field select {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 8px; border-radius: 7px; font-size: 13px; font-family: ui-monospace, monospace;
+    }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px;
+      background: #1e293b; border: 1px solid var(--accent); color: #fff;
+      padding: 9px 14px; border-radius: 10px; font-size: 12px;
+      display: none; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="panel space-between">
+    <div>
+      <div class="row">
+        <h1>美股 45 国 ETF 全历史底顶提醒面板</h1>
+        <span id="badgeDate" class="badge">加载中...</span>
+        <span id="badgeSync" class="badge">☁️ 本地存储</span>
+      </div>
+      <div class="muted" style="margin-top:4px;">
+        全历史无未来函数 bias250 扩张分位 · BOLL(20, 2σ) · 5/60日量比 · 点击任意国家标记持仓，高相关性国家自动加灰防重复
+      </div>
+    </div>
+    <div class="row">
+      <button onclick="copyAlertSummary()" class="btn-primary">📋 复制今日抄底/逃顶清单</button>
+      <button onclick="reloadData()">🔄 刷新行情</button>
+      <button onclick="openSyncModal()">☁️ Gist 云同步</button>
+    </div>
+  </div>
+
+  <div id="warnBanner" class="panel" style="display:none; background:rgba(245,158,11,0.14); border-color:rgba(245,158,11,0.45); color:#fde68a;">
+    ⚠️ 未读取到 <code>data/country_data.json</code>，请先在 GitHub 仓库 <b>Actions</b> 中运行一次 <code>Update Country ETF Data</code> 生成真实 45 国行情与相关性矩阵。
+  </div>
+
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="legend-bar">
+    <span class="muted" style="font-weight:700;">颜色指引：</span>
+    <span class="pill pill-heavy">🔥 重仓抄底 (≤重仓线)</span>
+    <span class="pill pill-buy">✅ 起抄建仓 (≤起抄线)</span>
+    <span class="pill pill-watch">👀 观察/慎抄 (临近线或慢牛)</span>
+    <span class="pill pill-neutral">⏸️ 中性观望</span>
+    <span class="pill pill-trend">⚠️ 高位停买 (趋势强不轻逃)</span>
+    <span class="pill pill-escape">🚨 铁律逃顶 (11国专属清仓线)</span>
+    <span class="pill pill-trap">⛔ 避雷禁抄 (价值陷阱)</span>
+    <span class="pill pill-res">★三因子共振</span>
+    <span class="muted" style="margin-left:auto;">价格列：红涨绿跌</span>
+  </div>
+
+  <div class="panel" style="display:flex; flex-direction:column; gap:10px;">
+    <div class="space-between">
+      <div class="row">
+        <label class="muted">高相关加灰阈值 ≥
+          <input id="inCorrThr" class="ctrl-input" type="number" step="0.05" min="0.30" max="0.95" value="0.65" style="width:62px;" onchange="onParamChange()" />
+        </label>
+        <label class="muted">观察区提前量 +
+          <input id="inWatchBuf" class="ctrl-input" type="number" step="1" min="0" max="15" value="5" style="width:52px;" onchange="onParamChange()" />%
+        </label>
+        <label class="muted">放量共振量比 ≥
+          <input id="inVolThr" class="ctrl-input" type="number" step="0.1" min="1.0" max="3.0" value="1.3" style="width:56px;" onchange="onParamChange()" />
+        </label>
+        <label class="muted" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+          <input id="chkHideDimmed" type="checkbox" onchange="renderTable()" />
+          隐藏已加灰标的
+        </label>
+      </div>
+      <div class="row">
+        <input id="inSearch" class="ctrl-input" type="text" placeholder="搜索代码/国家 (如 EWT/巴西)..." style="width:190px;" oninput="renderTable()" />
+        <select id="selCluster" class="ctrl-input" onchange="renderTable()">
+          <option value="ALL">全部 8 大相关性阵营</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" id="filterBar">
+      <button class="filter-btn active" onclick="setFilter('ALL', this)">全部 (45)</button>
+      <button class="filter-btn" onclick="setFilter('BUY', this)">🟢 仅看可抄底</button>
+      <button class="filter-btn" onclick="setFilter('WATCH', this)">🟡 仅看观察区</button>
+      <button class="filter-btn" onclick="setFilter('TOP', this)">🔴 仅看高位/逃顶</button>
+      <button class="filter-btn" onclick="setFilter('INDEP', this)">✨ 仅看未加灰(独立)</button>
+      <button class="filter-btn" onclick="setFilter('HELD', this)">📌 仅看已选持仓</button>
+    </div>
+  </div>
+
+  <div id="heldBar" class="held-bar" style="display:none;">
+    <span style="font-size:12px; font-weight:700; color:#7dd3fc;">📌 已选持仓（点击行增删，其余 ≥ <span id="lblCorrThr">0.65</span> 自动加灰）：</span>
+    <div id="heldChips" class="row" style="gap:6px;"></div>
+    <button class="btn-danger btn-sm" style="margin-left:auto;" onclick="clearSelected()">✕ 清空全部已选</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px;" onclick="sortBy('selected')">选</th>
+          <th onclick="sortBy('action_rank')">当前傻瓜指引 ⇅</th>
+          <th onclick="sortBy('ticker')">代码 / 国家 / 平替 ⇅</th>
+          <th onclick="sortBy('close')">现价 / 日涨跌 ⇅</th>
+          <th onclick="sortBy('bias_pct')">bias250 / 全历史分位 ⇅</th>
+          <th onclick="sortBy('buy_start')">专属阈值 (起抄/重仓/逃顶)</th>
+          <th onclick="sortBy('pct_b')">BOLL %B / 量比 ⇅</th>
+          <th onclick="sortBy('dd_ath')">距高点 / 年数 ⇅</th>
+          <th onclick="sortBy('corr_val')">相关性状态 / 阵营 ⇅</th>
+          <th style="width:38px;">调参</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-mask" id="ruleModal">
+  <div class="modal">
+    <div class="space-between" style="margin-bottom:12px;">
+      <h2 id="ruleModalTitle">调整单国底顶阈值</h2>
+      <button class="btn-sm" onclick="closeRuleModal()">✕ 关闭</button>
+    </div>
+    <p id="ruleModalNote" class="muted" style="margin-top:0;"></p>
+    <div class="field">
+      <label>起抄分位线 %（留空表示禁抄/价值陷阱）</label>
+      <input id="edBuyStart" type="number" step="1" min="0" max="50" />
+    </div>
+    <div class="field">
+      <label>重仓分位线 %</label>
+      <input id="edBuyHeavy" type="number" step="1" min="0" max="30" />
+    </div>
+    <div class="field">
+      <label>高位处理模式</label>
+      <select id="edSellMode">
+        <option value="trend">趋势强：高位只停买，不机械清仓</option>
+        <option value="escape">箱体波段：触及逃顶线触发红灯清仓</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>逃顶/高位警戒线 %（80 / 90 / 95）</label>
+      <input id="edSellStart" type="number" step="1" min="50" max="100" />
+    </div>
+    <div class="row" style="margin-top:14px;">
+      <button class="btn-primary" onclick="saveRuleOverride()">💾 保存修改</button>
+      <button class="btn-warn" onclick="resetSingleRule()">↩️ 恢复回测默认</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="syncModal">
+  <div class="modal">
+    <div class="space-between" style="margin-bottom:12px;">
+      <h2>☁️ GitHub 私有 Gist 云端同步（持仓勾选 & 自定义阈值）</h2>
+      <button class="btn-sm" onclick="closeSyncModal()">✕ 关闭</button>
+    </div>
+    <p class="muted" style="margin-top:0;">
+      用于多设备同步你已勾选的持有国家、相关性加灰阈值与单国自定义参数。Token 仅存当前浏览器本地。
+    </p>
+    <div class="field">
+      <label>GitHub Personal Access Token（Classic，勾选 <b>gist</b> 权限）</label>
+      <input id="cfgToken" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+    </div>
+    <div class="field">
+      <label>私有 Gist ID（首次可留空并点击自动创建）</label>
+      <input id="cfgGistId" type="text" placeholder="留空后点击一键创建" />
+    </div>
+    <div class="row" style="margin-bottom:12px;">
+      <button class="btn-primary" onclick="saveGistCfg()">💾 保存配置</button>
+      <button onclick="createPrivateGist()">✨ 一键创建私有 Gist</button>
+    </div>
+    <div class="row" style="padding-top:10px; border-top:1px solid var(--border);">
+      <button onclick="pullFromGist(false)">⬇️ 从云端拉取</button>
+      <button onclick="pushToGist(true)">⬆️ 推送到云端</button>
+      <button class="btn-danger btn-sm" style="margin-left:auto;" onclick="resetAllPrefs()">🗑️ 重置所有自定义参数</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_PREFS = 'us_country_etf_monitor_prefs_v1';
+const STORAGE_GIST  = 'us_country_etf_monitor_gist_v1';
+const GIST_FILENAME = 'us_country_monitor_state.json';
+
+let rawData = null;
+let items = [];
+let corrMatrix = {};
+let activeFilter = 'ALL';
+let sortState = { key: 'action_rank', asc: true };
+let editingTicker = null;
+
+function defaultPrefs() {
+  return {
+    selected: [],
+    corrThr: 0.65,
+    watchBuf: 5,
+    volThr: 1.3,
+    overrides: {},
+    updatedAt: new Date().toISOString()
+  };
+}
+
+let prefs = loadPrefs();
+
+function loadPrefs() {
+  try {
+    const s = localStorage.getItem(STORAGE_PREFS);
+    if (s) return Object.assign(defaultPrefs(), JSON.parse(s));
+  } catch (e) {}
+  return defaultPrefs();
+}
+
+function savePrefs() {
+  prefs.updatedAt = new Date().toISOString();
+  localStorage.setItem(STORAGE_PREFS, JSON.stringify(prefs));
+}
+
+function getGistCfg() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_GIST) || '{}'); }
+  catch (e) { return {}; }
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function getRule(item) {
+  const ov = prefs.overrides && prefs.overrides[item.ticker];
+  if (!ov) {
+    return {
+      buy_start: item.buy_start,
+      buy_heavy: item.buy_heavy,
+      sell_mode: item.sell_mode,
+      sell_start: item.sell_start,
+      isCustom: false
+    };
+  }
+  return {
+    buy_start: ov.buy_start,
+    buy_heavy: ov.buy_heavy,
+    sell_mode: ov.sell_mode,
+    sell_start: ov.sell_start,
+    isCustom: true
+  };
+}
+
+function evaluateItem(item) {
+  const rule = getRule(item);
+  const pct = item.bias_pct;
+  const watchBuf = Number(prefs.watchBuf) || 5;
+  const volThr = Number(prefs.volThr) || 1.3;
+  const resonance = (pct !== null && pct <= 15 && item.pct_b !== null && item.pct_b <= 5 && item.vol_ratio !== null && item.vol_ratio >= volThr);
+
+  const isSelected = prefs.selected.includes(item.ticker);
+  let maxCorr = null;
+  let culprit = null;
+  if (!isSelected && prefs.selected.length > 0) {
+    const rowMap = corrMatrix[item.ticker] || {};
+    for (const h of prefs.selected) {
+      const cVal = rowMap[h];
+      if (typeof cVal === 'number' && (maxCorr === null || cVal > maxCorr)) {
+        maxCorr = cVal;
+        culprit = h;
+      }
+    }
+  }
+  const isDimmed = (!isSelected && maxCorr !== null && maxCorr >= Number(prefs.corrThr));
+
+  let code = 'neutral', label = '⏸️ 中性观望', pillCls = 'pill-neutral', rowCls = 'st-neutral', rank = 40;
+
+  if (rule.buy_start === null || rule.buy_start === undefined) {
+    code = 'trap'; label = '⛔ 避雷禁抄'; pillCls = 'pill-trap'; rowCls = 'st-trap'; rank = 90;
+  } else if (pct === null) {
+    code = 'neutral'; label = '样本不足'; pillCls = 'pill-neutral'; rowCls = 'st-neutral'; rank = 80;
+  } else if (rule.sell_mode === 'escape' && pct >= rule.sell_start) {
+    code = 'escape'; label = `🚨 铁律逃顶 (≥${rule.sell_start}%)`; pillCls = 'pill-escape'; rowCls = 'st-escape'; rank = 15;
+  } else if (pct >= rule.sell_start) {
+    code = 'trend'; label = '⚠️ 高位停买·不轻逃'; pillCls = 'pill-trend'; rowCls = 'st-trend'; rank = 55;
+  } else if (pct <= rule.buy_heavy && !item.caution) {
+    code = 'heavy'; label = `🔥 重仓抄底 (≤${rule.buy_heavy}%)`; pillCls = 'pill-heavy'; rowCls = 'st-heavy'; rank = 1;
+  } else if (pct <= rule.buy_start && !item.caution) {
+    code = 'buy'; label = `✅ 起抄建仓 (≤${rule.buy_start}%)`; pillCls = 'pill-buy'; rowCls = 'st-buy'; rank = 10;
+  } else if (pct <= rule.buy_start && item.caution) {
+    code = 'watch';
+    label = item.buy_tier === '慢牛回调' ? `👀 慢牛回调 (≤${rule.buy_start}%)` : `👀 慎抄区 (≤${rule.buy_start}%)`;
+    pillCls = 'pill-watch'; rowCls = 'st-watch'; rank = 25;
+  } else if (pct <= rule.buy_start + watchBuf) {
+    code = 'watch'; label = `👀 临近买点 (差${(pct - rule.buy_start).toFixed(1)}%)`; pillCls = 'pill-watch'; rowCls = 'st-watch'; rank = 30;
+  }
+
+  return {
+    item, rule, code, label, pillCls, rowCls, rank, resonance,
+    isSelected, maxCorr, culprit, isDimmed
+  };
+}
+
+async function reloadData() {
+  try {
+    const resp = await fetch('./data/country_data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    rawData = await resp.json();
+    items = rawData.items || [];
+    corrMatrix = rawData.corr_matrix || {};
+    document.getElementById('warnBanner').style.display = 'none';
+    document.getElementById('badgeDate').className = 'badge badge-ok';
+    document.getElementById('badgeDate').textContent = `美股最新日 ${rawData.latest_market_date} · ${items.length} 国`;
+    populateClusters();
+    syncControlsFromPrefs();
+    renderAll();
+    showToast(`已加载 ${items.length} 国全历史行情 (${rawData.latest_market_date})`);
+  } catch (err) {
+    document.getElementById('warnBanner').style.display = 'block';
+    document.getElementById('badgeDate').className = 'badge badge-warn';
+    document.getElementById('badgeDate').textContent = '待运行 Actions 生成数据';
+    syncControlsFromPrefs();
+    renderAll();
+  }
+}
+
+function populateClusters() {
+  const sel = document.getElementById('selCluster');
+  const cur = sel.value;
+  const map = (rawData && rawData.clusters) || {};
+  sel.innerHTML = '<option value="ALL">全部 8 大相关性阵营</option>' +
+    Object.entries(map).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  sel.value = cur || 'ALL';
+}
+
+function syncControlsFromPrefs() {
+  document.getElementById('inCorrThr').value = Number(prefs.corrThr).toFixed(2);
+  document.getElementById('inWatchBuf').value = prefs.watchBuf;
+  document.getElementById('inVolThr').value = Number(prefs.volThr).toFixed(1);
+  document.getElementById('lblCorrThr').textContent = Number(prefs.corrThr).toFixed(2);
+  const cfg = getGistCfg();
+  const b = document.getElementById('badgeSync');
+  if (cfg.token && cfg.gistId) {
+    b.className = 'badge badge-ok';
+    if (!b.dataset.custom) b.textContent = `☁️ Gist 已绑定 (${cfg.gistId.slice(0, 6)}...)`;
+  } else {
+    b.className = 'badge';
+    b.textContent = '☁️ 本地存储';
+  }
+}
+
+function onParamChange() {
+  prefs.corrThr = Math.min(0.95, Math.max(0.30, parseFloat(document.getElementById('inCorrThr').value) || 0.65));
+  prefs.watchBuf = Math.min(15, Math.max(0, parseFloat(document.getElementById('inWatchBuf').value) || 5));
+  prefs.volThr = Math.min(3.0, Math.max(1.0, parseFloat(document.getElementById('inVolThr').value) || 1.3));
+  document.getElementById('lblCorrThr').textContent = Number(prefs.corrThr).toFixed(2);
+  savePrefs();
+  renderAll();
+  autoPushGist();
+}
+
+function toggleSelect(ticker, ev) {
+  if (ev) ev.stopPropagation();
+  const idx = prefs.selected.indexOf(ticker);
+  if (idx >= 0) prefs.selected.splice(idx, 1);
+  else prefs.selected.push(ticker);
+  savePrefs();
+  renderAll();
+  autoPushGist();
+}
+
+function clearSelected() {
+  prefs.selected = [];
+  savePrefs();
+  renderAll();
+  showToast('已清空所有持仓勾选，恢复全量亮色显示');
+  autoPushGist();
+}
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('#filterBar .filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderTable();
+}
+
+function sortBy(key) {
+  if (sortState.key === key) sortState.asc = !sortState.asc;
+  else { sortState.key = key; sortState.asc = true; }
+  renderTable();
+}
+
+function renderAll() {
+  const evaluated = items.map(evaluateItem);
+  renderKpis(evaluated);
+  renderHeldBar();
+  renderTable(evaluated);
+}
+
+function renderKpis(evaluated) {
+  const heavyCnt = evaluated.filter(e => e.code === 'heavy').length;
+  const buyCnt = evaluated.filter(e => e.code === 'buy').length;
+  const indepBuyCnt = evaluated.filter(e => (e.code === 'heavy' || e.code === 'buy') && !e.isDimmed && !e.isSelected).length;
+  const escapeCnt = evaluated.filter(e => e.code === 'escape').length;
+  const trendTopCnt = evaluated.filter(e => e.code === 'trend').length;
+  const dimmedCnt = evaluated.filter(e => e.isDimmed).length;
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">🔥 重仓 / ✅ 起抄机会</div>
+      <div class="kpi-val mono" style="color:#34d399;">${heavyCnt} / ${buyCnt} <span class="muted">国</span></div>
+      <div class="kpi-sub">剔除已选与高相关后独立机会：<b>${indepBuyCnt}</b> 国</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">🚨 铁律逃顶 / ⚠️ 高位停买</div>
+      <div class="kpi-val mono" style="color:#f87171;">${escapeCnt} / ${trendTopCnt} <span class="muted">国</span></div>
+      <div class="kpi-sub">仅 11 个箱体国触发红灯清仓</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">📌 已选持仓 / 🚫 自动加灰</div>
+      <div class="kpi-val mono" style="color:#7dd3fc;">${prefs.selected.length} / ${dimmedCnt} <span class="muted">国</span></div>
+      <div class="kpi-sub">阈值 ≥ ${Number(prefs.corrThr).toFixed(2)} 自动防重复</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">🕒 数据更新 (北京时间)</div>
+      <div class="kpi-val mono" style="font-size:15px; margin-top:7px;">${(rawData && rawData.updated_at_bjt) || '--'}</div>
+      <div class="kpi-sub">美股收盘后 GitHub Actions 自动同步</div>
+    </div>
+  `;
+}
+
+function renderHeldBar() {
+  const bar = document.getElementById('heldBar');
+  if (prefs.selected.length === 0) {
+    bar.style.display = 'none';
+    return;
+  }
+  bar.style.display = 'flex';
+  const nameMap = Object.fromEntries(items.map(i => [i.ticker, i.name]));
+  document.getElementById('heldChips').innerHTML = prefs.selected.map(tk => `
+    <span class="held-chip" onclick="toggleSelect('${tk}')" title="点击取消选中">
+      ${tk} ${nameMap[tk] || ''} ✕
+    </span>
+  `).join('');
+}
+
+function renderTable(preEval) {
+  const evaluated = preEval || items.map(evaluateItem);
+  const q = (document.getElementById('inSearch').value || '').trim().toUpperCase();
+  const clusterSel = document.getElementById('selCluster').value;
+  const hideDimmed = document.getElementById('chkHideDimmed').checked;
+
+  let list = evaluated.filter(e => {
+    const it = e.item;
+    if (q && !(it.ticker.includes(q) || it.name.includes(q) || it.region.includes(q) || (it.alt || '').toUpperCase().includes(q))) return false;
+    if (clusterSel !== 'ALL' && String(it.cluster) !== clusterSel) return false;
+    if (hideDimmed && e.isDimmed) return false;
+
+    if (activeFilter === 'BUY')   return e.code === 'heavy' || e.code === 'buy';
+    if (activeFilter === 'WATCH') return e.code === 'watch';
+    if (activeFilter === 'TOP')   return e.code === 'escape' || e.code === 'trend';
+    if (activeFilter === 'INDEP') return !e.isDimmed;
+    if (activeFilter === 'HELD')  return e.isSelected;
+    return true;
+  });
+
+  const dir = sortState.asc ? 1 : -1;
+  list.sort((a, b) => {
+    const getVal = e => {
+      switch (sortState.key) {
+        case 'selected': return e.isSelected ? 0 : 1;
+        case 'action_rank': return e.rank * 1000 + (e.item.bias_pct ?? 999);
+        case 'ticker': return e.item.ticker;
+        case 'close': return e.item.chg_pct ?? -999;
+        case 'bias_pct': return e.item.bias_pct ?? 999;
+        case 'buy_start': return e.rule.buy_start ?? 999;
+        case 'pct_b': return e.item.pct_b ?? 999;
+        case 'dd_ath': return e.item.dd_ath ?? 999;
+        case 'corr_val': return e.maxCorr !== null ? e.maxCorr : (e.item.avg_corr ?? 999);
+        default: return e.item.bias_pct ?? 999;
+      }
+    };
+    const va = getVal(a), vb = getVal(b);
+    if (typeof va === 'string') return va.localeCompare(vb) * dir;
+    return (va - vb) * dir;
+  });
+
+  const tbody = document.getElementById('tableBody');
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:24px;" class="muted">当前筛选条件下无匹配标的</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = list.map(e => {
+    const it = e.item;
+    const r = e.rule;
+    const trCls = [e.rowCls, e.isSelected ? 'row-selected' : '', e.isDimmed ? 'row-dimmed' : ''].filter(Boolean).join(' ');
+    const chgCls = it.chg_pct >= 0 ? 'up' : 'down';
+    const biasCls = (it.bias250 ?? 0) >= 0 ? 'up' : 'down';
+    const pctColor = it.bias_pct <= 10 ? '#34d399' : (it.bias_pct <= 20 ? '#86efac' : (it.bias_pct >= 80 ? '#f87171' : '#38bdf8'));
+
+    const thrBuyStr = r.buy_start === null ? '<span style="color:#f87171;">禁抄</span>' : `≤${r.buy_start}% / ≤${r.buy_heavy}%`;
+    const thrSellStr = r.sell_mode === 'escape'
+      ? `<span style="color:#f87171;">逃≥${r.sell_start}%</span>`
+      : `<span style="color:#fdba74;">停买≥${r.sell_start}%</span>`;
+    const customTag = r.isCustom ? ' <span style="color:#38bdf8;">*</span>' : '';
+
+    let corrHtml = '';
+    if (e.isSelected) {
+      corrHtml = `<span class="badge badge-accent">📌 已选锚点</span>`;
+    } else if (e.isDimmed) {
+      corrHtml = `<span class="badge" style="color:#94a3b8; border-color:#475569;">🚫 加灰 · 与 ${e.culprit} ${e.maxCorr.toFixed(2)}</span>`;
+    } else if (e.maxCorr !== null) {
+      corrHtml = `<span class="badge badge-ok">✨ 独立 · 最高 ${e.maxCorr.toFixed(2)} (${e.culprit})</span>`;
+    } else {
+      corrHtml = `<span class="muted mono">均相 ${it.avg_corr ?? '--'} · SPY ${it.corr_spy ?? '--'}</span>`;
+    }
+
+    const bbText = it.pct_b === null ? '--' : (it.pct_b <= 0 ? '<span class="down" style="font-weight:700;">破下轨</span>' : (it.pct_b >= 100 ? '<span class="up" style="font-weight:700;">破上轨</span>' : `%B=${it.pct_b.toFixed(0)}%`));
+    const volText = it.vol_ratio === null ? '--' : (it.vol_ratio >= Number(prefs.volThr) ? `<span style="color:#fde047; font-weight:700;">${it.vol_ratio.toFixed(2)}x</span>` : `${it.vol_ratio.toFixed(2)}x`);
+
+    return `
+      <tr class="${trCls}" onclick="toggleSelect('${it.ticker}')" title="${it.note}">
+        <td><input type="checkbox" ${e.isSelected ? 'checked' : ''} onclick="toggleSelect('${it.ticker}', event)" /></td>
+        <td>
+          <span class="pill ${e.pillCls}">${e.label}</span>${e.resonance ? '<span class="pill pill-res">★共振</span>' : ''}
+          <div class="note-line" style="margin-top:3px;">${it.note}</div>
+        </td>
+        <td>
+          <div style="font-weight:700;"><span class="mono">${it.ticker}</span> ${it.name}</div>
+          <div class="muted">${it.region}${it.alt && it.alt !== '-' ? ' · 平替 ' + it.alt : ''}</div>
+        </td>
+        <td class="mono">
+          <div style="font-weight:700;">$${it.close.toFixed(2)}</div>
+          <div class="${chgCls}">${it.chg_pct >= 0 ? '+' : ''}${it.chg_pct.toFixed(2)}%</div>
+        </td>
+        <td class="mono">
+          <div style="font-weight:700; color:${pctColor};">${it.bias_pct !== null ? it.bias_pct.toFixed(1) + '%' : '--'}</div>
+          <div class="${biasCls}" style="font-size:11px;">偏离 ${it.bias250 !== null ? (it.bias250 >= 0 ? '+' : '') + it.bias250.toFixed(1) + '%' : '--'}</div>
+          <div class="pct-bar-bg"><div class="pct-bar-fill" style="width:${Math.min(100, Math.max(0, it.bias_pct || 0))}%; background:${pctColor};"></div></div>
+        </td>
+        <td class="mono">
+          <div>${thrBuyStr}${customTag}</div>
+          <div style="font-size:11px; margin-top:2px;">${thrSellStr}</div>
+        </td>
+        <td class="mono">
+          <div>${bbText}</div>
+          <div class="muted">量比 ${volText}</div>
+        </td>
+        <td class="mono">
+          <div>${it.dd_ath !== null ? it.dd_ath.toFixed(1) + '%' : '--'}</div>
+          <div class="muted">${it.start_ym} (${it.years}年)</div>
+        </td>
+        <td>
+          <div>${corrHtml}</div>
+          <div class="muted" style="margin-top:3px;">${it.cluster_name}</div>
+        </td>
+        <td>
+          <button class="btn-sm" onclick="openRuleModal('${it.ticker}', event)" title="调整该国底顶阈值">⚙️</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openRuleModal(ticker, ev) {
+  if (ev) ev.stopPropagation();
+  const it = items.find(x => x.ticker === ticker);
+  if (!it) return;
+  editingTicker = ticker;
+  const r = getRule(it);
+  document.getElementById('ruleModalTitle').textContent = `调整阈值：${it.ticker} ${it.name}`;
+  document.getElementById('ruleModalNote').textContent = `回测备忘：${it.note}`;
+  document.getElementById('edBuyStart').value = r.buy_start !== null ? r.buy_start : '';
+  document.getElementById('edBuyHeavy').value = r.buy_heavy !== null ? r.buy_heavy : '';
+  document.getElementById('edSellMode').value = r.sell_mode;
+  document.getElementById('edSellStart').value = r.sell_start;
+  document.getElementById('ruleModal').classList.add('open');
+}
+function closeRuleModal() { document.getElementById('ruleModal').classList.remove('open'); }
+
+function saveRuleOverride() {
+  if (!editingTicker) return;
+  const bsRaw = document.getElementById('edBuyStart').value.trim();
+  const bhRaw = document.getElementById('edBuyHeavy').value.trim();
+  const bs = bsRaw === '' ? null : parseFloat(bsRaw);
+  const bh = bhRaw === '' ? (bs ?? null) : parseFloat(bhRaw);
+  const sm = document.getElementById('edSellMode').value;
+  const ss = parseFloat(document.getElementById('edSellStart').value) || 80;
+  prefs.overrides[editingTicker] = { buy_start: bs, buy_heavy: bh, sell_mode: sm, sell_start: ss };
+  savePrefs();
+  closeRuleModal();
+  renderAll();
+  showToast(`已保存 ${editingTicker} 自定义阈值`);
+  autoPushGist();
+}
+
+function resetSingleRule() {
+  if (!editingTicker) return;
+  delete prefs.overrides[editingTicker];
+  savePrefs();
+  closeRuleModal();
+  renderAll();
+  showToast(`已恢复 ${editingTicker} 回测默认阈值`);
+  autoPushGist();
+}
+
+function copyAlertSummary() {
+  const ev = items.map(evaluateItem);
+  const buys = ev.filter(e => (e.code === 'heavy' || e.code === 'buy') && !e.isDimmed);
+  const escapes = ev.filter(e => e.code === 'escape');
+  const lines = [
+    `【美股 45 国 ETF 底顶提醒 · ${rawData?.latest_market_date || ''}】`,
+    `已选持仓: ${prefs.selected.length ? prefs.selected.join(', ') : '无'} (加灰阈值 ≥ ${Number(prefs.corrThr).toFixed(2)})`,
+    `--- 可抄底独立标的 (${buys.length}) ---`
+  ];
+  buys.forEach(e => {
+    lines.push(`${e.label} | ${e.item.ticker} ${e.item.name} | 现分位 ${e.item.bias_pct}% (偏离 ${e.item.bias250}%) | %B=${e.item.pct_b}% | 量比 ${e.item.vol_ratio}x${e.resonance ? ' [★共振]' : ''}`);
+  });
+  lines.push(`--- 铁律逃顶报警 (${escapes.length}) ---`);
+  escapes.forEach(e => {
+    lines.push(`${e.label} | ${e.item.ticker} ${e.item.name} | 现分位 ${e.item.bias_pct}% (偏离 ${e.item.bias250}%)`);
+  });
+  const text = lines.join('\n');
+  navigator.clipboard?.writeText(text).then(() => showToast('已复制今日国别底顶提醒清单'), () => alert(text));
+}
+
+function openSyncModal() {
+  const cfg = getGistCfg();
+  document.getElementById('cfgToken').value = cfg.token || '';
+  document.getElementById('cfgGistId').value = cfg.gistId || '';
+  document.getElementById('syncModal').classList.add('open');
+}
+function closeSyncModal() { document.getElementById('syncModal').classList.remove('open'); }
+
+function saveGistCfg() {
+  const token = document.getElementById('cfgToken').value.trim();
+  const gistId = document.getElementById('cfgGistId').value.trim();
+  localStorage.setItem(STORAGE_GIST, JSON.stringify({ token, gistId }));
+  syncControlsFromPrefs();
+  showToast('Gist 配置已保存');
+}
+
+async function createPrivateGist() {
+  const token = document.getElementById('cfgToken').value.trim();
+  if (!token) return showToast('请先输入带 gist 权限的 Token');
+  try {
+    const resp = await fetch('https://api.github.com/gists', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        description: '美股 45 国 ETF 底顶提醒面板状态（私有）',
+        public: false,
+        files: { [GIST_FILENAME]: { content: JSON.stringify(prefs, null, 2) } }
+      })
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    document.getElementById('cfgGistId').value = data.id;
+    localStorage.setItem(STORAGE_GIST, JSON.stringify({ token, gistId: data.id }));
+    syncControlsFromPrefs();
+    showToast(`私有 Gist 创建成功 (${data.id.slice(0, 8)}...)`);
+  } catch (e) { showToast('创建失败: ' + e.message); }
+}
+
+async function pushToGist(notify = false) {
+  const cfg = getGistCfg();
+  if (!cfg.token || !cfg.gistId) { if (notify) showToast('请先配置 Token 与 Gist ID'); return; }
+  const b = document.getElementById('badgeSync');
+  try {
+    const resp = await fetch('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), {
+      method: 'PATCH',
+      headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ files: { [GIST_FILENAME]: { content: JSON.stringify(prefs, null, 2) } } })
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    b.className = 'badge badge-ok';
+    b.dataset.custom = '1';
+    b.textContent = `☁️ 已同步 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`;
+    if (notify) showToast('已推送到私有 Gist');
+  } catch (e) {
+    b.className = 'badge badge-warn';
+    b.dataset.custom = '1';
+    b.textContent = '⚠️ 同步失败';
+    if (notify) showToast('推送失败: ' + e.message);
+  }
+}
+
+function autoPushGist() {
+  const cfg = getGistCfg();
+  if (cfg.token && cfg.gistId) pushToGist(false);
+}
+
+async function pullFromGist(silent = false) {
+  const cfg = getGistCfg();
+  if (!cfg.token || !cfg.gistId) { if (!silent) showToast('请先配置 Token 与 Gist ID'); return; }
+  try {
+    const resp = await fetch('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), {
+      headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' },
+      cache: 'no-store'
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const file = data.files && data.files[GIST_FILENAME];
+    if (!file || !file.content) throw new Error('未找到云端状态文件');
+    prefs = Object.assign(defaultPrefs(), JSON.parse(file.content));
+    savePrefs();
+    syncControlsFromPrefs();
+    renderAll();
+    if (!silent) showToast('已从私有 Gist 拉取最新持仓与阈值');
+  } catch (e) { if (!silent) showToast('拉取失败: ' + e.message); }
+}
+
+function resetAllPrefs() {
+  if (!confirm('确认重置所有持仓勾选和自定义阈值？')) return;
+  prefs = defaultPrefs();
+  savePrefs();
+  syncControlsFromPrefs();
+  renderAll();
+  showToast('已重置为回测默认配置');
+  autoPushGist();
+}
+
+(async function init() {
+  await reloadData();
+  const cfg = getGistCfg();
+  if (cfg.token && cfg.gistId) await pullFromGist(true);
+})();
+</script>
+</body>
+</html>
