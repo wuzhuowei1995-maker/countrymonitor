@@ -1,0 +1,36 @@
+name: Update Country ETF Data
+
+on:
+  schedule:
+    - cron: '40 21 * * 1-5'
+    - cron: '40 22 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch 45 US country ETFs & compute full-history quantiles
+        run: python scripts/update_country_data.py
+
+      - name: Commit updated JSON
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/country_data.json
+          git diff --staged --quiet || git commit -m "chore: update 45 country ETF full-history data"
+          git push
